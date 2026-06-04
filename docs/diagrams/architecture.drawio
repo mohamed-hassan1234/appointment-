@@ -1,0 +1,20 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Architecture">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="ui" value="Bootstrap 5 + Vanilla JS Frontend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6f4f1;strokeColor=#006d77;" vertex="1" parent="1"><mxGeometry x="80" y="90" width="240" height="80" as="geometry"/></mxCell>
+        <mxCell id="api" value="Flask REST API Blueprints" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef2ff;strokeColor=#475467;" vertex="1" parent="1"><mxGeometry x="430" y="90" width="240" height="80" as="geometry"/></mxCell>
+        <mxCell id="svc" value="Services: Auth, Mail, PDF, Uploads, Activity Logs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff4e5;strokeColor=#d1495b;" vertex="1" parent="1"><mxGeometry x="430" y="230" width="240" height="90" as="geometry"/></mxCell>
+        <mxCell id="db" value="MySQL Database via SQLAlchemy ORM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f4f3ff;strokeColor=#6941c6;" vertex="1" parent="1"><mxGeometry x="780" y="90" width="240" height="80" as="geometry"/></mxCell>
+        <mxCell id="ext" value="SMTP, Payment Gateway, WebRTC/Agora/Zoom" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#b42318;" vertex="1" parent="1"><mxGeometry x="780" y="230" width="240" height="90" as="geometry"/></mxCell>
+        <mxCell id="a" edge="1" parent="1" source="ui" target="api" style="endArrow=block;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="b" edge="1" parent="1" source="api" target="db" style="endArrow=block;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="c" edge="1" parent="1" source="api" target="svc" style="endArrow=block;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="d" edge="1" parent="1" source="svc" target="ext" style="endArrow=block;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+

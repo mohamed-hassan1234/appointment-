@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>FAQ | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body>
+  {% include "components/nav.html" %}
+  <main class="section">
+    <div class="container">
+      <span class="kicker">FAQ</span>
+      <h1 class="display-6 fw-bold mt-2 mb-4">Common questions</h1>
+      <div class="accordion" id="faq">
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#q1">Can patients download reports?</button></h2><div id="q1" class="accordion-collapse collapse show" data-bs-parent="#faq"><div class="accordion-body">Yes, diagnosis reports are generated as PDFs and can be printed from the patient dashboard.</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q2">How are roles separated?</button></h2><div id="q2" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">JWT claims and route decorators protect patient, doctor, and admin APIs.</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q3">Does the system support live video?</button></h2><div id="q3" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">The consultation room uses browser media APIs and a WebRTC-ready session model.</div></div></div>
+      </div>
+    </div>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>
+

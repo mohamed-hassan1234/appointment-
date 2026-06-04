@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Doctor Dashboard | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body data-role="doctor">
+  <div class="dashboard-shell row g-0" data-dashboard>
+    <aside class="sidebar col-lg-2 p-3">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/"><span class="brand-mark">H</span>MediBridge</a>
+        <button class="btn btn-outline-primary btn-sm d-lg-none" data-sidebar-toggle><i class="bi bi-list"></i></button>
+      </div>
+      <nav class="nav flex-lg-column gap-1" data-smart-nav>
+        <a class="nav-link active" href="#dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        <a class="nav-link" href="#doctors"><i class="bi bi-person-heart me-2"></i>Doctors</a>
+        <a class="nav-link" href="#patients"><i class="bi bi-person-vcard me-2"></i>Patients</a>
+        <a class="nav-link" href="#appointments"><i class="bi bi-calendar-check me-2"></i>Appointments</a>
+        <a class="nav-link" href="#payments"><i class="bi bi-credit-card me-2"></i>Payments</a>
+        <a class="nav-link" href="#reports"><i class="bi bi-file-earmark-medical me-2"></i>Reports</a>
+        <a class="nav-link" href="#video-consultation"><i class="bi bi-camera-video me-2"></i>Video Consultation</a>
+        <a class="nav-link" href="#notifications"><i class="bi bi-bell me-2"></i>Notifications</a>
+        <a class="nav-link" href="#settings"><i class="bi bi-gear me-2"></i>Settings</a>
+        <button class="btn btn-outline-primary mt-3" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Logout</button>
+      </nav>
+    </aside>
+    <main class="col-lg-10 p-4">
+      <div class="mb-4"><span class="kicker">Doctor dashboard</span><h1 class="h3 fw-bold mb-0">Welcome, <span data-user-name></span></h1></div>
+      <section id="dashboard" class="row g-3 mb-4" data-nav-section>
+        <div class="col-md-4"><div class="dashboard-card"><span class="text-muted">Appointments</span><div class="metric" data-metric="appointments">0</div></div></div>
+        <div class="col-md-4"><div class="dashboard-card"><span class="text-muted">Reports</span><div class="metric" data-metric="reports">0</div></div></div>
+        <div class="col-md-4"><div class="dashboard-card"><span class="text-muted">Notifications</span><div class="metric" data-metric="notifications">0</div></div></div>
+      </section>
+      <section id="appointments" class="row g-4 mb-4" data-nav-section>
+        <div class="col-xl-8">
+          <div class="dashboard-card">
+            <h2 class="h5 fw-bold">Patient appointments</h2>
+            <div class="table-responsive"><table id="appointmentsTable" class="table"><thead><tr><th>Patient</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div id="schedule" class="col-xl-4">
+          <form id="scheduleForm" class="form-panel">
+            <h2 class="h5 fw-bold">Availability</h2>
+            <label class="form-label">Date</label><input class="form-control" type="date" name="date" required>
+            <div class="row g-2 mt-1">
+              <div class="col-6"><label class="form-label">Start</label><input class="form-control" type="time" name="start_time" required></div>
+              <div class="col-6"><label class="form-label">End</label><input class="form-control" type="time" name="end_time" required></div>
+            </div>
+            <label class="form-label mt-3">Slot minutes</label><input class="form-control" type="number" name="slot_minutes" value="30">
+            <button class="btn btn-primary mt-3" type="submit">Save schedule</button>
+          </form>
+        </div>
+      </section>
+      <section id="doctors" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Doctor profile</h2><div data-profile-summary></div></div></div>
+      </section>
+      <section id="patients" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Assigned patients</h2><div id="patientsTableWrap" class="table-responsive"></div></div></div>
+      </section>
+      <section id="payments" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Payments</h2><div class="table-responsive"><table id="paymentsTable" class="table"><thead><tr><th>Appointment</th><th>Amount</th><th>Status</th><th>Receipt</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="reports" class="row g-4 mb-4" data-nav-section>
+        <div class="col-xl-5">
+          <form id="reportForm" class="form-panel">
+            <h2 class="h5 fw-bold">Create diagnosis report</h2>
+            <label class="form-label">Appointment ID</label><input class="form-control" name="appointment_id" required>
+            <label class="form-label mt-3">Title</label><input class="form-control" name="title" value="Diagnosis Report">
+            <label class="form-label mt-3">Diagnosis summary</label><textarea class="form-control" name="diagnosis_summary" rows="3" required></textarea>
+            <label class="form-label mt-3">Treatment plan</label><textarea class="form-control" name="treatment_plan" rows="3"></textarea>
+            <label class="form-label mt-3">Recommendations</label><textarea class="form-control" name="recommendations" rows="3"></textarea>
+            <label class="form-label mt-3">Patient status</label><select class="form-select" name="patient_status"><option>treatable_locally</option><option>cannot_cure_locally</option><option>travel_abroad</option><option>advanced_treatment</option></select>
+            <button class="btn btn-primary mt-3" type="submit">Generate report</button>
+          </form>
+        </div>
+        <div class="col-xl-7">
+          <div class="dashboard-card"><h2 class="h5 fw-bold">Reports</h2><div class="table-responsive"><table id="reportsTable" class="table"><thead><tr><th>Title</th><th>Patient</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+        </div>
+      </section>
+      <section id="video-consultation" class="row g-4" data-nav-section>
+        <div class="col-xl-8"><div class="dashboard-card"><h2 class="h5 fw-bold">Scheduled video consultations</h2><div data-meeting-cards class="meeting-card-list"></div></div></div>
+      </section>
+      <section id="notifications" class="row g-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Notifications</h2><ul id="notificationList" class="list-group list-group-flush"></ul></div></div>
+      </section>
+      <section id="settings" class="row g-4 mt-1" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Settings</h2><p class="text-muted mb-0">Camera, microphone, and account permissions are enforced when you enter a consultation.</p></div></div>
+      </section>
+    </main>
+  </div>
+  {% include "components/scripts.html" %}
+</body>
+</html>

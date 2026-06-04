@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Login | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body>
+  {% include "components/nav.html" %}
+  <main class="auth-wrap section-muted">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+          <div class="form-panel">
+            <span class="kicker">Secure login</span>
+            <h1 class="h3 fw-bold mt-2">Access your dashboard</h1>
+            <form id="loginForm" class="mt-4">
+              <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
+              <div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required></div>
+              <div class="mb-3"><label class="form-label">Role</label><select class="form-select" name="role"><option value="">Auto-detect</option><option value="patient">Patient</option><option value="doctor">Doctor</option><option value="admin">Admin</option></select></div>
+              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-box-arrow-in-right me-2"></i>Login</button>
+            </form>
+            <div class="d-flex justify-content-between mt-3 small">
+              <a href="/signup">Create patient account</a>
+              <a href="/forgot-password">Forgot password?</a>
+            </div>
+            <hr>
+            <p class="small text-muted mb-0">Demo: admin@hospital.test / Admin12345!, doctor@hospital.test / Doctor12345!, patient@hospital.test / Patient12345!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>
+

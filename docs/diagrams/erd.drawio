@@ -1,0 +1,29 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="ERD">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="users" value="users&#xa;id PK&#xa;role_id FK&#xa;email UNIQUE&#xa;password_hash" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#e6f4f1;strokeColor=#006d77;" vertex="1" parent="1"><mxGeometry x="60" y="80" width="170" height="120" as="geometry"/></mxCell>
+        <mxCell id="roles" value="roles&#xa;id PK&#xa;name UNIQUE" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#f4f3ff;strokeColor=#6941c6;" vertex="1" parent="1"><mxGeometry x="60" y="250" width="150" height="90" as="geometry"/></mxCell>
+        <mxCell id="patients" value="patients&#xa;id PK&#xa;user_id FK&#xa;status" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#e6f4f1;strokeColor=#006d77;" vertex="1" parent="1"><mxGeometry x="300" y="40" width="170" height="110" as="geometry"/></mxCell>
+        <mxCell id="doctors" value="doctors&#xa;id PK&#xa;user_id FK&#xa;specialty_id FK&#xa;approved" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#eef2ff;strokeColor=#475467;" vertex="1" parent="1"><mxGeometry x="300" y="190" width="170" height="130" as="geometry"/></mxCell>
+        <mxCell id="appointments" value="appointments&#xa;id PK&#xa;patient_id FK&#xa;doctor_id FK&#xa;schedule_id FK&#xa;status" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#fff4e5;strokeColor=#d1495b;" vertex="1" parent="1"><mxGeometry x="560" y="90" width="190" height="140" as="geometry"/></mxCell>
+        <mxCell id="payments" value="payments&#xa;id PK&#xa;appointment_id FK&#xa;receipt_number&#xa;status" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#b42318;" vertex="1" parent="1"><mxGeometry x="820" y="50" width="180" height="120" as="geometry"/></mxCell>
+        <mxCell id="reports" value="reports&#xa;id PK&#xa;appointment_id FK&#xa;doctor_id FK&#xa;patient_id FK&#xa;patient_status" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#fef3f2;strokeColor=#b42318;" vertex="1" parent="1"><mxGeometry x="820" y="230" width="180" height="140" as="geometry"/></mxCell>
+        <mxCell id="consultations" value="consultations&#xa;id PK&#xa;appointment_id FK" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#eef2ff;strokeColor=#475467;" vertex="1" parent="1"><mxGeometry x="560" y="300" width="190" height="90" as="geometry"/></mxCell>
+        <mxCell id="notify" value="notifications&#xa;id PK&#xa;user_id FK&#xa;is_read" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#f4f3ff;strokeColor=#6941c6;" vertex="1" parent="1"><mxGeometry x="60" y="410" width="170" height="100" as="geometry"/></mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="roles" target="users" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="users" target="patients" style="endArrow=ERone;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="users" target="doctors" style="endArrow=ERone;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="patients" target="appointments" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="doctors" target="appointments" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="appointments" target="payments" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="appointments" target="reports" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="appointments" target="consultations" style="endArrow=ERone;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="users" target="notify" style="endArrow=ERoneToMany;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+

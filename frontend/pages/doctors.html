@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Doctors | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body>
+  {% include "components/nav.html" %}
+  <main class="section">
+    <div class="container">
+      <div class="row align-items-end mb-4">
+        <div class="col-lg-7"><span class="kicker">Specialists</span><h1 class="display-6 fw-bold mt-2">Find a doctor</h1></div>
+        <div class="col-lg-5">
+          <div class="row g-2">
+            <div class="col-6"><input class="form-control" name="search" data-doctor-filter placeholder="Name or department"></div>
+            <div class="col-6"><input class="form-control" name="specialty" data-doctor-filter placeholder="Specialty"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-4" data-doctor-grid></div>
+    </div>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>
+

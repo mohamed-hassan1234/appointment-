@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Contact | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body>
+  {% include "components/nav.html" %}
+  <main class="section section-muted">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <span class="kicker">Contact</span>
+          <h1 class="display-6 fw-bold mt-2">Hospital support</h1>
+          <p class="text-muted">Reach the care coordination desk for appointment, payment, or report support.</p>
+          <p><i class="bi bi-telephone me-2"></i>+1 000 000 0000</p>
+          <p><i class="bi bi-envelope me-2"></i>support@hospital.test</p>
+          <p><i class="bi bi-geo-alt me-2"></i>Digital Care Center</p>
+        </div>
+        <div class="col-lg-7">
+          <form class="form-panel row g-3">
+            <div class="col-md-6"><label class="form-label">Name</label><input class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email"></div>
+            <div class="col-12"><label class="form-label">Message</label><textarea class="form-control" rows="5"></textarea></div>
+            <div class="col-12"><button class="btn btn-primary" type="button">Send message</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>
+

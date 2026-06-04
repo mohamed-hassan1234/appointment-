@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Video Consultation | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body data-video-room="{{ meeting_id }}">
+  <main class="call-shell">
+    <section class="call-stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" class="local-video" autoplay playsinline muted></video>
+      <div class="remote-waiting" data-remote-waiting>
+        <i class="bi bi-person-video3"></i>
+        <strong>Waiting for the other participant...</strong>
+      </div>
+      <div class="meeting-lock" data-meeting-lock>
+        <span class="kicker">Secure consultation</span>
+        <h1 class="h3 fw-bold">Meeting locked</h1>
+        <p class="mb-3" data-meeting-message>Checking your appointment...</p>
+        <div class="countdown" data-countdown>-- : -- : --</div>
+      </div>
+    </section>
+    <aside class="call-panel">
+      <div>
+        <span class="kicker">Live room</span>
+        <h2 class="h5 fw-bold mb-1" data-call-title>Consultation</h2>
+        <p class="text-muted small mb-0" data-call-status>Waiting for session status</p>
+      </div>
+      <div class="call-actions">
+        <button class="btn btn-primary" data-join-meeting disabled><i class="bi bi-camera-video me-2"></i>Join Meeting</button>
+        <button class="btn btn-outline-primary" data-toggle-audio disabled><i class="bi bi-mic me-2"></i>Mute</button>
+        <button class="btn btn-outline-primary" data-toggle-video disabled><i class="bi bi-camera-video me-2"></i>Camera</button>
+        <button class="btn btn-outline-primary" data-fullscreen disabled><i class="bi bi-fullscreen me-2"></i>Fullscreen</button>
+        <button class="btn btn-outline-danger" data-end-meeting disabled><i class="bi bi-telephone-x me-2"></i>End Call</button>
+      </div>
+      <div class="meeting-timer" data-meeting-timer>00:00:00</div>
+      <div class="chat-box">
+        <div class="chat-messages" data-chat-messages></div>
+        <form data-chat-form class="chat-form">
+          <input class="form-control" name="body" placeholder="Message" autocomplete="off">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button>
+        </form>
+        <form data-file-form class="mt-2">
+          <input class="form-control form-control-sm" type="file" name="file">
+        </form>
+      </div>
+    </aside>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>

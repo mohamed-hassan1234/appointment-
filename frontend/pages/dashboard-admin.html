@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Admin Dashboard | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body data-role="admin">
+  <div class="dashboard-shell row g-0" data-dashboard>
+    <aside class="sidebar col-lg-2 p-3">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/"><span class="brand-mark">H</span>MediBridge</a>
+        <button class="btn btn-outline-primary btn-sm d-lg-none" data-sidebar-toggle><i class="bi bi-list"></i></button>
+      </div>
+      <nav class="nav flex-lg-column gap-1" data-smart-nav>
+        <a class="nav-link active" href="#dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        <a class="nav-link" href="#doctors"><i class="bi bi-person-heart me-2"></i>Doctors</a>
+        <a class="nav-link" href="#patients"><i class="bi bi-person-vcard me-2"></i>Patients</a>
+        <a class="nav-link" href="#appointments"><i class="bi bi-calendar-check me-2"></i>Appointments</a>
+        <a class="nav-link" href="#payments"><i class="bi bi-credit-card me-2"></i>Payments</a>
+        <a class="nav-link" href="#reports"><i class="bi bi-file-earmark-medical me-2"></i>Reports</a>
+        <a class="nav-link" href="#video-consultation"><i class="bi bi-camera-video me-2"></i>Video Consultation</a>
+        <a class="nav-link" href="#notifications"><i class="bi bi-bell me-2"></i>Notifications</a>
+        <a class="nav-link" href="#settings"><i class="bi bi-gear me-2"></i>Settings</a>
+        <button class="btn btn-outline-primary mt-3" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Logout</button>
+      </nav>
+    </aside>
+    <main class="col-lg-10 p-4">
+      <div class="mb-4"><span class="kicker">Admin dashboard</span><h1 class="h3 fw-bold mb-0">Welcome, <span data-user-name></span></h1></div>
+      <section id="dashboard" class="row g-3 mb-4" data-nav-section>
+        <div class="col-md-3"><div class="dashboard-card"><span class="text-muted">Users</span><div class="metric" data-metric="users">0</div></div></div>
+        <div class="col-md-3"><div class="dashboard-card"><span class="text-muted">Appointments</span><div class="metric" data-metric="appointments">0</div></div></div>
+        <div class="col-md-3"><div class="dashboard-card"><span class="text-muted">Revenue</span><div class="metric" data-metric="revenue">$0</div></div></div>
+        <div class="col-md-3"><div class="dashboard-card"><span class="text-muted">Reports</span><div class="metric" data-metric="reports">0</div></div></div>
+      </section>
+      <section id="doctors" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Doctors</h2><div class="row g-3" data-dashboard-doctors></div></div></div>
+      </section>
+      <section id="patients" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Patients and users</h2><div class="table-responsive"><table id="usersTable" class="table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="appointments" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Appointments</h2><div class="table-responsive"><table id="appointmentsTable" class="table"><thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="payments" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Payments</h2><div class="table-responsive"><table id="paymentsTable" class="table"><thead><tr><th>Appointment</th><th>Amount</th><th>Status</th><th>Receipt</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="reports" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Reports</h2><div class="table-responsive"><table id="reportsTable" class="table"><thead><tr><th>Title</th><th>Patient</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="video-consultation" class="row g-4 mb-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Video consultations</h2><div data-meeting-cards class="meeting-card-list"></div></div></div>
+      </section>
+      <section id="notifications" class="row g-4 mb-4" data-nav-section>
+        <div class="col-xl-8">
+          <div class="dashboard-card">
+            <h2 class="h5 fw-bold">Notifications</h2>
+            <ul id="notificationList" class="list-group list-group-flush"></ul>
+          </div>
+        </div>
+        <div id="announce" class="col-xl-4">
+          <form id="announcementForm" class="form-panel">
+            <h2 class="h5 fw-bold">Announcement</h2>
+            <label class="form-label">Audience</label><select class="form-select" name="audience"><option>all</option><option>patients</option><option>doctors</option><option>admins</option></select>
+            <label class="form-label mt-3">Title</label><input class="form-control" name="title" required>
+            <label class="form-label mt-3">Message</label><textarea class="form-control" name="body" rows="4" required></textarea>
+            <button class="btn btn-primary mt-3" type="submit">Broadcast</button>
+          </form>
+        </div>
+      </section>
+      <section id="settings" class="row g-4" data-nav-section>
+        <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Settings</h2><p class="text-muted mb-0">Admin settings stay within protected authenticated routes.</p></div></div>
+      </section>
+    </main>
+  </div>
+  {% include "components/scripts.html" %}
+</body>
+</html>

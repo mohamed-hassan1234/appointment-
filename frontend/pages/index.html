@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>MediBridge | Online Doctor Consultation</title>
+  {% include "components/head.html" %}
+</head>
+<body>
+  {% include "components/nav.html" %}
+  <main>
+    <section class="hero d-flex align-items-center">
+      <div class="container">
+        <span class="kicker text-white">Secure telemedicine platform</span>
+        <h1 class="mt-3">MediBridge</h1>
+        <p class="mt-3">Remote consultations, pre-admission workflows, digital reports, payments, and hospital oversight in one responsive system.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn btn-primary btn-lg" href="/signup"><i class="bi bi-calendar2-check me-2"></i>Start Consultation</a>
+          <a class="btn btn-light btn-lg" href="/doctors"><i class="bi bi-search me-2"></i>Find Doctor</a>
+        </div>
+        <div class="hero-strip row g-3">
+          <div class="col-md-3"><strong>24/7</strong><div class="text-muted small">Care coordination</div></div>
+          <div class="col-md-3"><strong>WebRTC</strong><div class="text-muted small">Video consultation</div></div>
+          <div class="col-md-3"><strong>PDF</strong><div class="text-muted small">Medical reports</div></div>
+          <div class="col-md-3"><strong>RBAC</strong><div class="text-muted small">Role dashboards</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="row align-items-end mb-4">
+          <div class="col-lg-7">
+            <span class="kicker">Services</span>
+            <h2 class="display-6 fw-bold mt-2">Connected care before, during, and after admission</h2>
+          </div>
+          <div class="col-lg-5 text-lg-end"><a href="/services" class="btn btn-outline-primary">View services</a></div>
+        </div>
+        <div class="row g-4">
+          <div class="col-md-6 col-xl-3"><div class="service-card"><span class="icon-box"><i class="bi bi-camera-video"></i></span><h3 class="h5 mt-3">Video Care</h3><p class="text-muted mb-0">Secure online consultation with chat and document sharing.</p></div></div>
+          <div class="col-md-6 col-xl-3"><div class="service-card"><span class="icon-box"><i class="bi bi-file-medical"></i></span><h3 class="h5 mt-3">Digital Reports</h3><p class="text-muted mb-0">Diagnosis, prescriptions, treatment plans, PDF download, and print.</p></div></div>
+          <div class="col-md-6 col-xl-3"><div class="service-card"><span class="icon-box"><i class="bi bi-credit-card"></i></span><h3 class="h5 mt-3">Payments</h3><p class="text-muted mb-0">Consultation fee tracking, receipts, and transaction history.</p></div></div>
+          <div class="col-md-6 col-xl-3"><div class="service-card"><span class="icon-box"><i class="bi bi-clipboard2-pulse"></i></span><h3 class="h5 mt-3">Pre-Admission</h3><p class="text-muted mb-0">Complaint capture, medical history, and patient status decisions.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <div class="container">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-6">
+            <img class="img-fluid rounded-3 shadow-sm" src="https://images.unsplash.com/photo-1550831107-1553da8c8464?auto=format&fit=crop&w=1200&q=85" alt="Doctor consulting patient">
+          </div>
+          <div class="col-lg-6">
+            <span class="kicker">Hospital operations</span>
+            <h2 class="fw-bold mt-2">Designed for patients, doctors, and administrators</h2>
+            <p class="text-muted">Patients book care and access results, doctors manage availability and clinical notes, while admins monitor users, payments, appointments, reports, and announcements.</p>
+            <div class="row g-3">
+              <div class="col-6"><div class="stat-card"><div class="metric">3</div><div class="text-muted">Role dashboards</div></div></div>
+              <div class="col-6"><div class="stat-card"><div class="metric">12+</div><div class="text-muted">Core modules</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="text-center mb-4">
+          <span class="kicker">Doctors</span>
+          <h2 class="fw-bold mt-2">Available specialists</h2>
+        </div>
+        <div class="row g-4" data-doctor-grid></div>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-md-4"><div class="stat-card"><div class="metric">98%</div><p class="text-muted mb-0">Patients receive digital confirmation after booking and payment.</p></div></div>
+          <div class="col-md-4"><div class="stat-card"><div class="metric">30m</div><p class="text-muted mb-0">Standard slot length for remote consultation scheduling.</p></div></div>
+          <div class="col-md-4"><div class="stat-card"><div class="metric">PDF</div><p class="text-muted mb-0">Reports are generated for download, sharing, and printing.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-7">
+            <span class="kicker">Appointment CTA</span>
+            <h2 class="fw-bold mt-2">Start with a complaint record and finish with a treatment plan.</h2>
+          </div>
+          <div class="col-lg-5 text-lg-end">
+            <a class="btn btn-primary btn-lg" href="/signup"><i class="bi bi-heart-pulse me-2"></i>Book Appointment</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="py-4 bg-white border-top"><div class="container d-flex flex-wrap justify-content-between gap-2"><span>MediBridge</span><span class="text-muted">Secure online care platform</span></div></footer>
+  {% include "components/scripts.html" %}
+</body>
+</html>
+

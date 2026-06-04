@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Detail | MediBridge</title>
+  {% include "components/head.html" %}
+</head>
+<body data-detail-type="{{ page_type }}" data-detail-id="{{ item_id }}">
+  <main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/"><span class="brand-mark">H</span>MediBridge</a>
+      <button class="btn btn-outline-primary btn-sm" type="button" onclick="window.close()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <section class="detail-panel">
+      <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+          <span class="kicker" data-detail-kicker>Secure detail</span>
+          <h1 class="h3 fw-bold mb-0" data-detail-title>Loading...</h1>
+        </div>
+        <div class="d-flex gap-2" data-detail-actions></div>
+      </div>
+      <div data-detail-content class="detail-grid"></div>
+    </section>
+  </main>
+  {% include "components/scripts.html" %}
+</body>
+</html>
