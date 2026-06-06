@@ -6,7 +6,8 @@ Online Doctor Consultation and Patient Pre-Admission System built with Flask, My
 
 - Patient signup/login, doctor/admin login, JWT authentication, password hashing, forgot/reset password, email verification, account status, login logs.
 - Patient portal for doctor search, booking, complaints, medical history, payments, notifications, reports, PDF download, and video room UI.
-- Doctor dashboard for profile, availability, appointment review, consultation chat metadata, diagnosis reports, prescriptions, treatment plans, and patient status decisions.
+- Doctor dashboard for profile, availability, appointment review, multidisciplinary case discussions, consultation chat metadata, diagnosis reports, prescriptions, treatment plans, and patient status decisions.
+- Secure doctor-to-doctor case discussions with invitations, accepted participant access, private messages, protected attachments, structured recommendations, final consensus summaries, patient-shared summaries, notifications, audit logs, and Socket.IO updates.
 - Admin dashboard for users, doctors, patients, appointments, payments, reports, analytics, logs, specialties, and announcements.
 - MySQL schema, Draw.io diagrams, API documentation, and Figma UI specification.
 
@@ -27,6 +28,8 @@ frontend/
   pages
 database/
   schema.sql
+migrations/
+  versions/
 docs/
   API.md
   ARCHITECTURE.md
@@ -94,5 +97,6 @@ Open `http://127.0.0.1:5000`.
 - Configure SMTP for verification/reset emails.
 - Replace simulated payment logic with a real gateway service.
 - Add WebRTC signaling, Agora, or Zoom credentials for production video sessions.
-- Store uploads in private object storage.
+- Store uploads and case discussion attachments in private object storage.
+- Add a production-grade distributed rate limiter for case discussion messages and uploads when running multiple workers.
 - Run behind Gunicorn/uWSGI and a reverse proxy.

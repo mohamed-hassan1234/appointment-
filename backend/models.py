@@ -325,10 +325,212 @@ class Message(db.Model, TimestampMixin):
             "sender": self.sender.full_name,
             "sender_id": self.sender_id,
             "body": self.body,
-            "file_path": self.file_path,
             "file_name": self.file_name,
             "file_type": self.file_type,
+            "download_url": f"/api/video/messages/{self.id}/download" if self.file_path else None,
             "created_at": self.created_at.isoformat(),
+        }
+
+
+class CaseDiscussion(db.Model, TimestampMixin):
+    __tablename__ = "case_discussions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False, index=True)
+    appointment_id = db.Column(db.Integer, db.ForeignKey("appointments.id"), nullable=False, index=True)
+    created_by_doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False, index=True)
+    title = db.Column(db.String(180), nullable=False)
+    consultation_reason = db.Column(db.Text)
+    medical_question = db.Column(db.Text, nullable=False)
+    priority = db.Column(db.Enum("low", "normal", "high", "urgent"), default="normal", nullable=False)
+    status = db.Column(db.Enum("open", "resolved", "closed"), default="open", nullable=False, index=True)
+    consensus_summary = db.Column(db.Text)
+    share_with_patient = db.Column(db.Boolean, default=False, nullable=False)
+    resolved_at = db.Column(db.DateTime)
+    closed_at = db.Column(db.DateTime)
+    patient = db.relationship("Patient", backref="case_discussions")
+    appointment = db.relationship("Appointment", backref="case_discussions")
+    creator = db.relationship("Doctor", foreign_keys=[created_by_doctor_id], backref="owned_case_discussions")
+
+    def to_summary_dict(self, doctor_id=None):
+        participant = None
+        if doctor_id is not None:
+            participant = next((item for item in self.participants if item.doctor_id == doctor_id), None)
+        unread_count = 0
+        if participant and participant.invitation_status == "accepted":
+            query = CaseDiscussionMessage.query.filter_by(discussion_id=self.id)
+            if participant.last_read_at:
+                query = query.filter(CaseDiscussionMessage.created_at > participant.last_read_at)
+            unread_count = query.filter(CaseDiscussionMessage.sender_doctor_id != doctor_id).count()
+        last_message = (
+            CaseDiscussionMessage.query.filter_by(discussion_id=self.id)
+            .order_by(CaseDiscussionMessage.created_at.desc())
+            .first()
+        )
+        last_activity = last_message.created_at if last_message else self.updated_at
+        return {
+            "id": self.id,
+            "patient_id": self.patient_id,
+            "patient_name": self.patient.user.full_name if self.patient else None,
+            "appointment_id": self.appointment_id,
+            "title": self.title,
+            "consultation_reason": self.consultation_reason,
+            "medical_question": self.medical_question,
+            "priority": self.priority,
+            "status": self.status,
+            "share_with_patient": self.share_with_patient,
+            "resolved_at": self.resolved_at.isoformat() if self.resolved_at else None,
+            "closed_at": self.closed_at.isoformat() if self.closed_at else None,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+            "last_activity_at": last_activity.isoformat() if last_activity else None,
+            "unread_count": unread_count,
+            "participants": [item.to_dict() for item in self.participants],
+        }
+
+    def to_detail_dict(self, doctor_id=None, include_summary=True):
+        payload = self.to_summary_dict(doctor_id)
+        payload.update(
+            {
+                "patient": {
+                    "id": self.patient.id,
+                    "name": self.patient.user.full_name,
+                    "gender": self.patient.gender,
+                    "blood_group": self.patient.blood_group,
+                    "status": self.patient.status,
+                }
+                if self.patient
+                else None,
+                "appointment": self.appointment.to_dict() if self.appointment else None,
+                "created_by_doctor_id": self.created_by_doctor_id,
+                "owner_name": self.creator.user.full_name if self.creator and self.creator.user else None,
+            }
+        )
+        if include_summary:
+            payload["consensus_summary"] = self.consensus_summary
+        return payload
+
+
+class CaseDiscussionParticipant(db.Model, TimestampMixin):
+    __tablename__ = "case_discussion_participants"
+
+    id = db.Column(db.Integer, primary_key=True)
+    discussion_id = db.Column(db.Integer, db.ForeignKey("case_discussions.id"), nullable=False, index=True)
+    doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False, index=True)
+    invited_by_doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False, index=True)
+    invitation_status = db.Column(db.Enum("pending", "accepted", "declined", "removed"), default="pending", nullable=False)
+    participant_role = db.Column(db.Enum("owner", "consultant"), default="consultant", nullable=False)
+    invited_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    responded_at = db.Column(db.DateTime)
+    last_read_at = db.Column(db.DateTime)
+    discussion = db.relationship("CaseDiscussion", backref="participants")
+    doctor = db.relationship("Doctor", foreign_keys=[doctor_id], backref="case_discussion_memberships")
+    invited_by = db.relationship("Doctor", foreign_keys=[invited_by_doctor_id])
+
+    __table_args__ = (db.UniqueConstraint("discussion_id", "doctor_id", name="uq_case_discussion_doctor"),)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "discussion_id": self.discussion_id,
+            "doctor_id": self.doctor_id,
+            "doctor_name": self.doctor.user.full_name if self.doctor and self.doctor.user else None,
+            "specialty": self.doctor.specialty.name if self.doctor and self.doctor.specialty else None,
+            "invited_by_doctor_id": self.invited_by_doctor_id,
+            "invitation_status": self.invitation_status,
+            "participant_role": self.participant_role,
+            "invited_at": self.invited_at.isoformat() if self.invited_at else None,
+            "responded_at": self.responded_at.isoformat() if self.responded_at else None,
+            "last_read_at": self.last_read_at.isoformat() if self.last_read_at else None,
+        }
+
+
+class CaseDiscussionMessage(db.Model, TimestampMixin):
+    __tablename__ = "case_discussion_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    discussion_id = db.Column(db.Integer, db.ForeignKey("case_discussions.id"), nullable=False, index=True)
+    sender_doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=True, index=True)
+    message_type = db.Column(db.Enum("text", "recommendation", "system"), default="text", nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    is_redacted = db.Column(db.Boolean, default=False, nullable=False)
+    redacted_by_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    redacted_at = db.Column(db.DateTime)
+    discussion = db.relationship("CaseDiscussion", backref="messages")
+    sender = db.relationship("Doctor", backref="case_discussion_messages")
+    redacted_by = db.relationship("User")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "discussion_id": self.discussion_id,
+            "sender_doctor_id": self.sender_doctor_id,
+            "sender_name": self.sender.user.full_name if self.sender and self.sender.user else "System",
+            "sender_specialty": self.sender.specialty.name if self.sender and self.sender.specialty else None,
+            "message_type": self.message_type,
+            "body": "This message was redacted." if self.is_redacted else self.body,
+            "is_redacted": self.is_redacted,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+            "attachments": [item.to_dict() for item in self.attachments],
+        }
+
+
+class CaseDiscussionAttachment(db.Model):
+    __tablename__ = "case_discussion_attachments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    discussion_id = db.Column(db.Integer, db.ForeignKey("case_discussions.id"), nullable=False, index=True)
+    message_id = db.Column(db.Integer, db.ForeignKey("case_discussion_messages.id"), nullable=False, index=True)
+    uploaded_by_doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False, index=True)
+    original_filename = db.Column(db.String(255), nullable=False)
+    stored_filename = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(500), nullable=False)
+    mime_type = db.Column(db.String(120), nullable=False)
+    file_size = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    discussion = db.relationship("CaseDiscussion", backref="attachments")
+    message = db.relationship("CaseDiscussionMessage", backref="attachments")
+    uploaded_by = db.relationship("Doctor")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "discussion_id": self.discussion_id,
+            "message_id": self.message_id,
+            "uploaded_by_doctor_id": self.uploaded_by_doctor_id,
+            "original_filename": self.original_filename,
+            "mime_type": self.mime_type,
+            "file_size": self.file_size,
+            "created_at": self.created_at.isoformat(),
+            "download_url": f"/api/case-discussions/attachments/{self.id}/download",
+        }
+
+
+class CaseRecommendation(db.Model, TimestampMixin):
+    __tablename__ = "case_recommendations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    discussion_id = db.Column(db.Integer, db.ForeignKey("case_discussions.id"), nullable=False, index=True)
+    doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False, index=True)
+    recommendation_type = db.Column(db.Enum("diagnosis", "treatment", "medication", "test", "referral", "other"), nullable=False)
+    recommendation = db.Column(db.Text, nullable=False)
+    rationale = db.Column(db.Text)
+    discussion = db.relationship("CaseDiscussion", backref="recommendations")
+    doctor = db.relationship("Doctor", backref="case_recommendations")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "discussion_id": self.discussion_id,
+            "doctor_id": self.doctor_id,
+            "doctor_name": self.doctor.user.full_name if self.doctor and self.doctor.user else None,
+            "specialty": self.doctor.specialty.name if self.doctor and self.doctor.specialty else None,
+            "recommendation_type": self.recommendation_type,
+            "recommendation": self.recommendation,
+            "rationale": self.rationale,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
         }
 
 
@@ -440,6 +642,9 @@ class Notification(db.Model, TimestampMixin):
     body = db.Column(db.Text, nullable=False)
     message = db.Column(db.Text)
     notification_type = db.Column(db.String(60), default="system", nullable=False)
+    resource_type = db.Column(db.String(80))
+    resource_id = db.Column(db.Integer)
+    action_url = db.Column(db.String(255))
     is_read = db.Column(db.Boolean, default=False, nullable=False)
     read_status = db.Column(db.Boolean, default=False, nullable=False)
     user = db.relationship("User", foreign_keys=[user_id], backref="notifications")
@@ -455,6 +660,9 @@ class Notification(db.Model, TimestampMixin):
             "body": self.body or self.message,
             "message": self.message or self.body,
             "notification_type": self.notification_type,
+            "resource_type": self.resource_type,
+            "resource_id": self.resource_id,
+            "action_url": self.action_url,
             "is_read": self.is_read or self.read_status,
             "read_status": self.read_status or self.is_read,
             "created_at": self.created_at.isoformat(),

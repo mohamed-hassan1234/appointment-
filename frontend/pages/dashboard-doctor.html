@@ -16,6 +16,7 @@
         <a class="nav-link" href="#doctors"><i class="bi bi-person-heart me-2"></i>Doctors</a>
         <a class="nav-link" href="#patients"><i class="bi bi-person-vcard me-2"></i>Patients</a>
         <a class="nav-link" href="#appointments"><i class="bi bi-calendar-check me-2"></i>Appointments</a>
+        <a class="nav-link" href="#case-discussions"><i class="bi bi-chat-square-heart me-2"></i>Case Discussions</a>
         <a class="nav-link" href="#payments"><i class="bi bi-credit-card me-2"></i>Payments</a>
         <a class="nav-link" href="#reports"><i class="bi bi-file-earmark-medical me-2"></i>Reports</a>
         <a class="nav-link" href="#video-consultation"><i class="bi bi-camera-video me-2"></i>Video Consultation</a>
@@ -59,6 +60,88 @@
       </section>
       <section id="payments" class="row g-4 mb-4" data-nav-section>
         <div class="col-12"><div class="dashboard-card"><h2 class="h5 fw-bold">Payments</h2><div class="table-responsive"><table id="paymentsTable" class="table"><thead><tr><th>Appointment</th><th>Amount</th><th>Status</th><th>Receipt</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div></div>
+      </section>
+      <section id="case-discussions" class="row g-4 mb-4" data-nav-section>
+        <div class="col-xl-4">
+          <form id="caseDiscussionForm" class="form-panel">
+            <h2 class="h5 fw-bold">Create discussion</h2>
+            <label class="form-label">Assigned patient</label><select class="form-select" name="patient_id" required></select>
+            <label class="form-label mt-3">Related appointment</label><select class="form-select" name="appointment_id" required></select>
+            <label class="form-label mt-3">Title</label><input class="form-control" name="title" required maxlength="180">
+            <label class="form-label mt-3">Consultation reason</label><textarea class="form-control" name="consultation_reason" rows="2"></textarea>
+            <label class="form-label mt-3">Medical question</label><textarea class="form-control" name="medical_question" rows="3" required></textarea>
+            <label class="form-label mt-3">Priority</label><select class="form-select" name="priority"><option>normal</option><option>low</option><option>high</option><option>urgent</option></select>
+            <label class="form-label mt-3">Invite doctors</label><select class="form-select" name="invited_doctor_ids" multiple size="5"></select>
+            <button class="btn btn-primary mt-3" type="submit">Create discussion</button>
+          </form>
+        </div>
+        <div class="col-xl-8">
+          <div class="dashboard-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h5 fw-bold mb-0">Case discussions</h2>
+              <div class="case-filter-bar">
+                <select class="form-select form-select-sm" data-case-filter="status"><option value="">All status</option><option>open</option><option>resolved</option><option>closed</option></select>
+                <select class="form-select form-select-sm" data-case-filter="priority"><option value="">All priority</option><option>low</option><option>normal</option><option>high</option><option>urgent</option></select>
+                <select class="form-select form-select-sm" data-case-filter="patient_id"><option value="">All patients</option></select>
+              </div>
+            </div>
+            <div class="table-responsive"><table id="caseDiscussionsTable" class="table"><thead><tr><th>Title</th><th>Patient</th><th>Priority</th><th>Status</th><th>Participants</th><th>Unread</th><th>Last activity</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="dashboard-card case-room is-empty" data-case-room>
+            <div class="case-room-empty text-muted">Open a case discussion to review messages, recommendations, attachments, and consensus notes.</div>
+            <div class="case-room-content d-none">
+              <div class="case-room-header">
+                <div>
+                  <span class="kicker" data-case-room-patient></span>
+                  <h2 class="h5 fw-bold mb-1" data-case-room-title></h2>
+                  <p class="text-muted mb-0" data-case-room-question></p>
+                </div>
+                <div class="table-actions">
+                  <button class="btn btn-outline-primary btn-sm" data-case-status="open">Reopen</button>
+                  <button class="btn btn-success btn-sm" data-case-status="resolved">Resolve</button>
+                  <button class="btn btn-outline-danger btn-sm" data-case-status="closed">Close</button>
+                </div>
+              </div>
+              <div class="case-room-grid mt-3">
+                <div>
+                  <div class="case-summary-strip" data-case-room-summary></div>
+                  <div class="chat-box mt-3">
+                    <div class="chat-messages case-messages" data-case-messages></div>
+                    <form class="chat-form" data-case-message-form>
+                      <input class="form-control" name="body" autocomplete="off" placeholder="Message participants">
+                      <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button>
+                    </form>
+                  </div>
+                  <form class="case-attachment-form mt-3" data-case-attachment-form>
+                    <input class="form-control" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt,.rtf">
+                    <input class="form-control" name="body" placeholder="Optional attachment note">
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-paperclip me-2"></i>Upload</button>
+                  </form>
+                </div>
+                <aside class="case-side">
+                  <h3 class="h6 fw-bold">Participants</h3>
+                  <div data-case-participants class="case-participants"></div>
+                  <h3 class="h6 fw-bold mt-4">Recommendations</h3>
+                  <div data-case-recommendations class="case-recommendations"></div>
+                  <form class="mt-3" data-case-recommendation-form>
+                    <select class="form-select" name="recommendation_type"><option>diagnosis</option><option>treatment</option><option>medication</option><option>test</option><option>referral</option><option>other</option></select>
+                    <textarea class="form-control mt-2" name="recommendation" rows="2" placeholder="Recommendation" required></textarea>
+                    <textarea class="form-control mt-2" name="rationale" rows="2" placeholder="Rationale"></textarea>
+                    <button class="btn btn-outline-primary btn-sm mt-2" type="submit">Add recommendation</button>
+                  </form>
+                  <h3 class="h6 fw-bold mt-4">Consensus summary</h3>
+                  <form data-case-summary-form>
+                    <textarea class="form-control" name="consensus_summary" rows="4"></textarea>
+                    <label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="share_with_patient"> <span class="form-check-label">Share with patient</span></label>
+                    <button class="btn btn-primary btn-sm mt-2" type="submit">Save summary</button>
+                  </form>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
       <section id="reports" class="row g-4 mb-4" data-nav-section>
         <div class="col-xl-5">

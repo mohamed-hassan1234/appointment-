@@ -182,6 +182,104 @@ CREATE TABLE messages (
   FOREIGN KEY (sender_id) REFERENCES users(id)
 );
 
+CREATE TABLE case_discussions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  patient_id INT NOT NULL,
+  appointment_id INT NOT NULL,
+  created_by_doctor_id INT NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  consultation_reason TEXT,
+  medical_question TEXT NOT NULL,
+  priority ENUM('low','normal','high','urgent') NOT NULL DEFAULT 'normal',
+  status ENUM('open','resolved','closed') NOT NULL DEFAULT 'open',
+  consensus_summary TEXT,
+  share_with_patient BOOLEAN NOT NULL DEFAULT FALSE,
+  resolved_at DATETIME,
+  closed_at DATETIME,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX ix_case_discussions_patient_id (patient_id),
+  INDEX ix_case_discussions_appointment_id (appointment_id),
+  INDEX ix_case_discussions_created_by_doctor_id (created_by_doctor_id),
+  INDEX ix_case_discussions_status (status),
+  FOREIGN KEY (patient_id) REFERENCES patients(id),
+  FOREIGN KEY (appointment_id) REFERENCES appointments(id),
+  FOREIGN KEY (created_by_doctor_id) REFERENCES doctors(id)
+);
+
+CREATE TABLE case_discussion_participants (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  discussion_id INT NOT NULL,
+  doctor_id INT NOT NULL,
+  invited_by_doctor_id INT NOT NULL,
+  invitation_status ENUM('pending','accepted','declined','removed') NOT NULL DEFAULT 'pending',
+  participant_role ENUM('owner','consultant') NOT NULL DEFAULT 'consultant',
+  invited_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  responded_at DATETIME,
+  last_read_at DATETIME,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_case_discussion_doctor (discussion_id, doctor_id),
+  INDEX ix_case_discussion_participants_discussion_id (discussion_id),
+  INDEX ix_case_discussion_participants_doctor_id (doctor_id),
+  INDEX ix_case_discussion_participants_invited_by_doctor_id (invited_by_doctor_id),
+  FOREIGN KEY (discussion_id) REFERENCES case_discussions(id),
+  FOREIGN KEY (doctor_id) REFERENCES doctors(id),
+  FOREIGN KEY (invited_by_doctor_id) REFERENCES doctors(id)
+);
+
+CREATE TABLE case_discussion_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  discussion_id INT NOT NULL,
+  sender_doctor_id INT,
+  message_type ENUM('text','recommendation','system') NOT NULL DEFAULT 'text',
+  body TEXT NOT NULL,
+  is_redacted BOOLEAN NOT NULL DEFAULT FALSE,
+  redacted_by_user_id INT,
+  redacted_at DATETIME,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX ix_case_discussion_messages_discussion_id (discussion_id),
+  INDEX ix_case_discussion_messages_sender_doctor_id (sender_doctor_id),
+  FOREIGN KEY (discussion_id) REFERENCES case_discussions(id),
+  FOREIGN KEY (sender_doctor_id) REFERENCES doctors(id),
+  FOREIGN KEY (redacted_by_user_id) REFERENCES users(id)
+);
+
+CREATE TABLE case_discussion_attachments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  discussion_id INT NOT NULL,
+  message_id INT NOT NULL,
+  uploaded_by_doctor_id INT NOT NULL,
+  original_filename VARCHAR(255) NOT NULL,
+  stored_filename VARCHAR(255) NOT NULL,
+  file_path VARCHAR(500) NOT NULL,
+  mime_type VARCHAR(120) NOT NULL,
+  file_size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX ix_case_discussion_attachments_discussion_id (discussion_id),
+  INDEX ix_case_discussion_attachments_message_id (message_id),
+  INDEX ix_case_discussion_attachments_uploaded_by_doctor_id (uploaded_by_doctor_id),
+  FOREIGN KEY (discussion_id) REFERENCES case_discussions(id),
+  FOREIGN KEY (message_id) REFERENCES case_discussion_messages(id),
+  FOREIGN KEY (uploaded_by_doctor_id) REFERENCES doctors(id)
+);
+
+CREATE TABLE case_recommendations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  discussion_id INT NOT NULL,
+  doctor_id INT NOT NULL,
+  recommendation_type ENUM('diagnosis','treatment','medication','test','referral','other') NOT NULL,
+  recommendation TEXT NOT NULL,
+  rationale TEXT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX ix_case_recommendations_discussion_id (discussion_id),
+  INDEX ix_case_recommendations_doctor_id (doctor_id),
+  FOREIGN KEY (discussion_id) REFERENCES case_discussions(id),
+  FOREIGN KEY (doctor_id) REFERENCES doctors(id)
+);
+
 CREATE TABLE reports (
   id INT AUTO_INCREMENT PRIMARY KEY,
   appointment_id INT NOT NULL,
@@ -258,6 +356,9 @@ CREATE TABLE notifications (
   title VARCHAR(160) NOT NULL,
   body TEXT NOT NULL,
   notification_type VARCHAR(60) NOT NULL DEFAULT 'system',
+  resource_type VARCHAR(80),
+  resource_id INT,
+  action_url VARCHAR(255),
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -299,4 +400,3 @@ CREATE TABLE login_logs (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-

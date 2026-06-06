@@ -480,6 +480,108 @@ a {
   padding: 10px;
 }
 
+.case-filter-bar,
+.case-attachment-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.case-filter-bar .form-select {
+  min-width: 140px;
+}
+
+.case-room-header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding-bottom: 16px;
+}
+
+.case-room-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.case-summary-strip {
+  align-items: center;
+  background: #f9fbfd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+}
+
+.case-side {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+
+.case-participants,
+.case-recommendations,
+.case-summary-list {
+  display: grid;
+  gap: 10px;
+}
+
+.case-participant,
+.case-recommendation,
+.case-summary-item {
+  background: #f9fbfd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.case-participant {
+  display: grid;
+  gap: 2px;
+}
+
+.case-participant span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.case-message-system {
+  background: #eef8f7;
+  color: var(--brand);
+}
+
+.case-message-recommendation {
+  border-left: 4px solid var(--brand);
+}
+
+.case-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.priority-high,
+.priority-urgent {
+  background: #fdecef;
+  border-color: #f5b7c1;
+  color: #a4273b;
+}
+
+.priority-normal {
+  background: #eef8f7;
+  border-color: #b9dfdc;
+  color: var(--brand);
+}
+
+.priority-low {
+  background: #edf2f7;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
 @keyframes toastIn {
   from {
     opacity: 0;
@@ -523,13 +625,26 @@ a {
   }
 
   .meeting-card,
+  .case-room-header,
   .call-shell {
     grid-template-columns: 1fr;
   }
 
-  .meeting-card {
+  .meeting-card,
+  .case-room-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .case-room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .case-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: 18px;
   }
 
   .call-panel {

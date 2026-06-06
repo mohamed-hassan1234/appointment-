@@ -19,6 +19,7 @@ The Flask app calls `ensure_runtime_schema()` during startup. This creates table
 | Patient records | `patients`, `medical_histories`, `complaints` | Patient profile, health history, symptoms, uploaded documents |
 | Doctor management | `doctors`, `specialties`, `schedules` | Doctor profile, specialty catalog, availability slots |
 | Appointment flow | `appointments`, `consultations`, `video_sessions`, `messages` | Booking, consultation lifecycle, video room metadata, chat/files |
+| Case collaboration | `case_discussions`, `case_discussion_participants`, `case_discussion_messages`, `case_discussion_attachments`, `case_recommendations` | Private doctor-to-doctor patient case discussions |
 | Clinical output | `reports`, `diagnoses`, `prescriptions` | Diagnosis report, treatment plan, prescriptions, patient outcome |
 | Billing | `payments`, `transactions` | Consultation fee payment and gateway transaction reference |
 | Communication | `notifications`, `announcements` | User notifications and admin broadcasts |
@@ -41,6 +42,12 @@ erDiagram
     appointments ||--o| video_sessions : schedules
     consultations ||--o| video_sessions : hosts
     consultations ||--o{ messages : contains
+    patients ||--o{ case_discussions : discussed
+    appointments ||--o{ case_discussions : contextualizes
+    case_discussions ||--o{ case_discussion_participants : invites
+    case_discussions ||--o{ case_discussion_messages : contains
+    case_discussion_messages ||--o{ case_discussion_attachments : includes
+    case_discussions ||--o{ case_recommendations : records
     appointments ||--o{ reports : produces
     reports ||--o{ diagnoses : includes
     reports ||--o{ prescriptions : includes
@@ -275,6 +282,91 @@ Stores consultation chat messages and optional file metadata.
 | `file_type` | String(120) | Optional MIME type |
 | `created_at`, `updated_at` | DateTime | Audit timestamps |
 
+## Multidisciplinary Case Discussion Tables
+
+### `case_discussions`
+
+Stores the minimum patient context needed for a private doctor-to-doctor discussion.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Integer | Primary key |
+| `patient_id` | Integer | Foreign key to `patients.id` |
+| `appointment_id` | Integer | Foreign key to `appointments.id`; must belong to the selected patient and creator |
+| `created_by_doctor_id` | Integer | Owner doctor |
+| `title` | String(180) | Required |
+| `consultation_reason` | Text | Reason for requesting consultation |
+| `medical_question` | Text | Required clinical question |
+| `priority` | Enum | `low`, `normal`, `high`, `urgent` |
+| `status` | Enum | `open`, `resolved`, `closed` |
+| `consensus_summary` | Text | Final owner-authored summary |
+| `share_with_patient` | Boolean | Allows patient summary endpoint access when true |
+| `resolved_at`, `closed_at` | DateTime | Lifecycle timestamps |
+| `created_at`, `updated_at` | DateTime | Audit timestamps |
+
+### `case_discussion_participants`
+
+Tracks invitations, acceptance, and read state.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Integer | Primary key |
+| `discussion_id` | Integer | Foreign key to `case_discussions.id` |
+| `doctor_id` | Integer | Invited or owner doctor |
+| `invited_by_doctor_id` | Integer | Doctor who created the invitation |
+| `invitation_status` | Enum | `pending`, `accepted`, `declined`, `removed` |
+| `participant_role` | Enum | `owner`, `consultant` |
+| `invited_at`, `responded_at`, `last_read_at` | DateTime | Invitation and unread tracking |
+| `created_at`, `updated_at` | DateTime | Audit timestamps |
+
+Unique constraint: `discussion_id`, `doctor_id`.
+
+### `case_discussion_messages`
+
+Stores private discussion messages. Messages are redacted rather than deleted.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Integer | Primary key |
+| `discussion_id` | Integer | Foreign key to `case_discussions.id` |
+| `sender_doctor_id` | Integer | Nullable for system messages |
+| `message_type` | Enum | `text`, `recommendation`, `system` |
+| `body` | Text | Message body or redaction placeholder source |
+| `is_redacted` | Boolean | Redaction state |
+| `redacted_by_user_id`, `redacted_at` | Integer/DateTime | Redaction audit metadata |
+| `created_at`, `updated_at` | DateTime | Audit timestamps |
+
+### `case_discussion_attachments`
+
+Stores private attachment metadata. `file_path` is never exposed through browser APIs.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Integer | Primary key |
+| `discussion_id` | Integer | Foreign key to `case_discussions.id` |
+| `message_id` | Integer | Foreign key to `case_discussion_messages.id` |
+| `uploaded_by_doctor_id` | Integer | Uploading doctor |
+| `original_filename` | String(255) | Preserved display metadata |
+| `stored_filename` | String(255) | Random storage name |
+| `file_path` | String(500) | Private server path |
+| `mime_type` | String(120) | Validated MIME type |
+| `file_size` | Integer | Validated byte size |
+| `created_at` | DateTime | Upload timestamp |
+
+### `case_recommendations`
+
+Stores structured doctor recommendations separate from free-text messages.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | Integer | Primary key |
+| `discussion_id` | Integer | Foreign key to `case_discussions.id` |
+| `doctor_id` | Integer | Recommending doctor |
+| `recommendation_type` | Enum | `diagnosis`, `treatment`, `medication`, `test`, `referral`, `other` |
+| `recommendation` | Text | Required recommendation |
+| `rationale` | Text | Optional reasoning |
+| `created_at`, `updated_at` | DateTime | Audit timestamps |
+
 ## Clinical Output Tables
 
 ### `reports`
@@ -370,6 +462,9 @@ Stores user notifications.
 | `body` | Text | Required |
 | `message` | Text | Optional body mirror for UI compatibility |
 | `notification_type` | String(60) | Example: `system`, `appointment`, `payment`, `report`, `video` |
+| `resource_type` | String(80) | Optional target resource type |
+| `resource_id` | Integer | Optional target resource id |
+| `action_url` | String(255) | Optional UI target URL |
 | `is_read` | Boolean | Read flag |
 | `read_status` | Boolean | Read flag mirror for UI compatibility |
 | `created_at`, `updated_at` | DateTime | Audit timestamps |
@@ -428,6 +523,11 @@ Important lookup fields are indexed in the SQLAlchemy models or SQL script:
 | `appointments` | `patient_id`, `doctor_id`, `appointment_date`, `schedule_id`, `confirmation_code` | Scoped appointment lists and booking lookup |
 | `video_sessions` | `consultation_id`, `appointment_id`, `doctor_id`, `patient_id`, `meeting_id`, `start_time` | Meeting access and scheduling |
 | `messages` | `consultation_id` | Consultation chat history |
+| `case_discussions` | `patient_id`, `appointment_id`, `created_by_doctor_id`, `status` | Discussion lists and access checks |
+| `case_discussion_participants` | `discussion_id`, `doctor_id`, `invited_by_doctor_id` | Participant authorization, invitations, unread counts |
+| `case_discussion_messages` | `discussion_id`, `sender_doctor_id` | Paginated message history |
+| `case_discussion_attachments` | `discussion_id`, `message_id`, `uploaded_by_doctor_id` | Secure attachment downloads |
+| `case_recommendations` | `discussion_id`, `doctor_id` | Structured recommendation lists |
 | `reports` | `appointment_id`, `doctor_id`, `patient_id` | Report listing by role |
 | `payments` | `appointment_id`, `patient_id`, `receipt_number` | Payment history and receipt lookup |
 | `transactions` | `payment_id`, `gateway_reference` | Gateway reconciliation |
@@ -444,6 +544,8 @@ Important lookup fields are indexed in the SQLAlchemy models or SQL script:
 - Consultations and messages are deleted with their parent appointment or consultation where configured.
 - Reports, payments, and audit logs preserve business history unless explicitly deleted by an admin workflow.
 - Appointment access is scoped by role in the route layer: patients see their own records, doctors see assigned records, and admins see all records.
+- Case discussion access is scoped by accepted participant rows. Pending, declined, removed, uninvited, unapproved, inactive, and patient users cannot access private messages or attachments.
+- Patients can see only final consensus summaries where `share_with_patient` is true.
 
 ## Seed Data
 

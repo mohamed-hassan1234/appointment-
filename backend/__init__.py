@@ -24,6 +24,7 @@ def create_app(config_class=Config):
     from .routes.admin import admin_bp
     from .routes.appointments import appointments_bp
     from .routes.auth import auth_bp
+    from .routes.case_discussions import case_discussions_bp
     from .routes.doctors import doctors_bp
     from .routes.notifications import notifications_bp
     from .routes.patients import patients_bp
@@ -36,6 +37,7 @@ def create_app(config_class=Config):
     app.register_blueprint(doctors_bp)
     app.register_blueprint(patients_bp)
     app.register_blueprint(appointments_bp)
+    app.register_blueprint(case_discussions_bp)
     app.register_blueprint(payments_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(notifications_bp)

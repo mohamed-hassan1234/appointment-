@@ -17,7 +17,7 @@ def log_activity(user_id, action, resource_type=None, resource_id=None):
     )
 
 
-def notify(user_id, title, body, notification_type="system", sender_id=None):
+def notify(user_id, title, body, notification_type="system", sender_id=None, resource_type=None, resource_id=None, action_url=None):
     db.session.add(
         Notification(
             user_id=user_id,
@@ -27,5 +27,8 @@ def notify(user_id, title, body, notification_type="system", sender_id=None):
             body=body,
             message=body,
             notification_type=notification_type,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            action_url=action_url,
         )
     )

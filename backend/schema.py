@@ -38,6 +38,9 @@ def ensure_runtime_schema(app):
                     "sender_id": "INTEGER",
                     "receiver_id": "INTEGER",
                     "message": "TEXT",
+                    "resource_type": "VARCHAR(80)",
+                    "resource_id": "INTEGER",
+                    "action_url": "VARCHAR(255)",
                     "read_status": "BOOLEAN NOT NULL DEFAULT 0",
                 },
             )

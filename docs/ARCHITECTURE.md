@@ -66,6 +66,7 @@ flowchart TB
 | Appointments | `/api/appointments` | Booking, listing, details, status changes |
 | Payments | `/api/payments` | Simulated payment, receipt, transaction, payment history |
 | Reports | `/api/reports` | Diagnosis report, diagnoses, prescriptions, PDF download |
+| Case Discussions | `/api/case-discussions` | Doctor-to-doctor patient case collaboration, recommendations, private attachments, summaries |
 | Notifications | `/api/notifications` | User notifications, read state, admin announcements |
 | Video | `/api/video` | Meeting metadata, join/end workflow, consultation messages/files |
 | Admin | `/api/admin` | Analytics, users, doctors, patients, specialties, logs |
@@ -109,6 +110,7 @@ Primary data paths:
 - Patient account -> patient profile -> complaints and medical history.
 - Patient plus doctor -> appointment -> payment -> confirmation.
 - Confirmed appointment -> consultation -> video session -> messages/files.
+- Assigned patient appointment -> case discussion -> accepted doctor participants -> private messages, attachments, recommendations, and optional patient-shared summary.
 - Completed consultation -> report -> diagnoses and prescriptions.
 - System actions -> notifications, activity logs, and login logs.
 
@@ -124,6 +126,16 @@ scheduled -> cancelled
 ```
 
 The module is provider-neutral. `VideoSession.provider` can be `webrtc`, `agora`, or `zoom`, which allows production integration without changing the rest of the appointment flow.
+
+## Case Discussion Module
+
+The multidisciplinary case discussion module is separate from patient-doctor consultation chat. A doctor can create a discussion only for a patient connected to one of their appointments. The creator is added as the accepted owner; invited doctors remain pending until they accept. Private messages, attachments, recommendations, and read state are scoped to accepted participants.
+
+Patient-facing access is intentionally narrow: patients can call only the shared summary endpoint, and it returns discussions where `share_with_patient` is true and a consensus summary exists. Admins can view metadata and audit logs through a metadata endpoint but do not receive private messages or attachment paths.
+
+Attachments are stored under `uploads/case-discussions/{discussion_id}/` and are returned only through authenticated download endpoints. API serializers expose `download_url` but never `file_path`.
+
+Realtime case rooms use Socket.IO with JWT connection authentication. Joining a case discussion room requires an active, approved doctor profile and an accepted participant row. Clients cannot broadcast messages directly into case rooms; messages and recommendations are persisted through REST first, then broadcast by the server.
 
 ## Payment Module
 
@@ -156,11 +168,13 @@ Creating a report marks the appointment as `completed` and updates the patient s
 
 - Werkzeug password hashing.
 - JWT authentication with role claims.
-- Role-based decorators and ownership checks.
+- Role-based decorators that reload the active database user, plus ownership checks.
 - Account status checks on login.
 - Email verification and password reset tokens via `itsdangerous`.
 - SQLAlchemy ORM parameterization.
 - File extension allowlist for uploads.
+- Private case attachment MIME/extension/size validation, protected download endpoints, and an in-process message/upload rate-limit integration point.
+- Socket.IO connection JWT authentication and server-side room authorization for video and case discussion events.
 - Baseline browser security headers on every response.
 - Activity and login logs.
 

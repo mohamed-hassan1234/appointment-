@@ -24,8 +24,11 @@ const api = {
   },
 };
 
-let dashboardState = { appointments: [], payments: [], reports: [], notifications: [], doctors: [], sessions: [] };
+let dashboardState = { appointments: [], payments: [], reports: [], notifications: [], doctors: [], sessions: [], caseDiscussions: [], caseDoctors: [], patientCaseSummaries: [] };
 let meetingIntervals = [];
+let activeCaseDiscussion = null;
+let activeCaseSocket = null;
+let activeCaseSocketDiscussionId = null;
 
 function setSession(payload) {
   localStorage.setItem("telemed_token", payload.access_token);
@@ -216,6 +219,42 @@ function bindNewTabActions(root = document) {
     const downloadButton = event.target.closest("[data-download-report]");
     if (downloadButton) {
       await downloadReport(downloadButton.dataset.downloadReport);
+      return;
+    }
+    const caseButton = event.target.closest("[data-open-case]");
+    if (caseButton) {
+      await openCaseDiscussion(caseButton.dataset.openCase);
+      return;
+    }
+    const acceptButton = event.target.closest("[data-accept-case]");
+    if (acceptButton) {
+      await respondToCaseInvitation(acceptButton.dataset.acceptCase, "accept");
+      return;
+    }
+    const declineButton = event.target.closest("[data-decline-case]");
+    if (declineButton) {
+      await respondToCaseInvitation(declineButton.dataset.declineCase, "decline");
+      return;
+    }
+    const caseStatusButton = event.target.closest("[data-case-status]");
+    if (caseStatusButton && activeCaseDiscussion) {
+      await updateCaseDiscussionStatus(activeCaseDiscussion.id, caseStatusButton.dataset.caseStatus);
+      return;
+    }
+    const caseDownloadButton = event.target.closest("[data-download-case-attachment]");
+    if (caseDownloadButton) {
+      await downloadCaseAttachment(caseDownloadButton.dataset.downloadCaseAttachment);
+      return;
+    }
+    const videoDownloadButton = event.target.closest("[data-download-video-file]");
+    if (videoDownloadButton) {
+      await downloadVideoFile(videoDownloadButton.dataset.downloadVideoFile);
+      return;
+    }
+    const notificationButton = event.target.closest("[data-notification-case]");
+    if (notificationButton) {
+      activateDashboardSection("#case-discussions");
+      await openCaseDiscussion(notificationButton.dataset.notificationCase);
     }
   });
 }
@@ -263,13 +302,14 @@ async function loadAdmin(baseRequests) {
 }
 
 async function loadPatient(baseRequests) {
-  const [doctors, profile, ...base] = await Promise.all([
+  const [doctors, profile, caseSummaries, ...base] = await Promise.all([
     api.request("/api/doctors"),
     api.request("/api/patients/me").catch(() => ({ patient: null })),
+    api.request("/api/case-discussions/patient-summaries").catch(() => ({ summaries: [] })),
     ...baseRequests,
   ]);
   const [appointments, payments, reports, notifications, sessions] = base;
-  dashboardState = { appointments: appointments.appointments, payments: payments.payments, reports: reports.reports, notifications: notifications.notifications, doctors: doctors.doctors, sessions: sessions.sessions };
+  dashboardState = { ...dashboardState, appointments: appointments.appointments, payments: payments.payments, reports: reports.reports, notifications: notifications.notifications, doctors: doctors.doctors, sessions: sessions.sessions, patientCaseSummaries: caseSummaries.summaries };
   setMetric("doctors", doctors.doctors.length);
   setMetric("appointments", appointments.appointments.length);
   setMetric("payments", payments.payments.length);
@@ -279,24 +319,28 @@ async function loadPatient(baseRequests) {
   renderAppointments("patient");
   renderPayments();
   renderReports("patient");
+  renderPatientCaseSummaries();
   renderNotifications();
   const select = document.querySelector("[name=doctor_id]");
   if (select) select.innerHTML = doctors.doctors.map((doctor) => `<option value="${doctor.id}">${escapeHtml(doctor.name)} - ${escapeHtml(doctor.specialty || "General Medicine")}</option>`).join("");
 }
 
 async function loadDoctor(baseRequests) {
-  const [doctorProfile, ...base] = await Promise.all([
+  const [doctorProfile, doctors, caseDiscussions, ...base] = await Promise.all([
     api.request("/api/doctors/me").catch(() => ({ doctor: null })),
+    api.request("/api/doctors").catch(() => ({ doctors: [] })),
+    api.request("/api/case-discussions").catch(() => ({ discussions: [] })),
     ...baseRequests,
   ]);
   const [appointments, payments, reports, notifications, sessions] = base;
-  dashboardState = { appointments: appointments.appointments, payments: payments.payments, reports: reports.reports, notifications: notifications.notifications, doctors: [], sessions: sessions.sessions };
+  dashboardState = { ...dashboardState, appointments: appointments.appointments, payments: payments.payments, reports: reports.reports, notifications: notifications.notifications, doctors: [], caseDoctors: doctors.doctors, caseDiscussions: caseDiscussions.discussions, sessions: sessions.sessions, currentDoctor: doctorProfile.doctor };
   setMetric("appointments", appointments.appointments.length);
   setMetric("reports", reports.reports.length);
   setMetric("notifications", notifications.notifications.length);
   renderProfile(doctorProfile.doctor);
   renderAppointments("doctor");
   renderDoctorPatients(appointments.appointments);
+  renderCaseDiscussionWorkspace();
   renderPayments();
   renderReports("doctor");
   renderNotifications();
@@ -378,6 +422,359 @@ function renderDoctorPatients(appointments) {
     : `<p class="text-muted mb-0">No assigned patients yet.</p>`;
 }
 
+function renderCaseDiscussionWorkspace() {
+  populateCaseDiscussionForm();
+  renderCaseDiscussionTable();
+}
+
+function populateCaseDiscussionForm() {
+  const patientSelect = document.querySelector("#caseDiscussionForm [name=patient_id]");
+  const appointmentSelect = document.querySelector("#caseDiscussionForm [name=appointment_id]");
+  const doctorSelect = document.querySelector("#caseDiscussionForm [name=invited_doctor_ids]");
+  const patientFilter = document.querySelector("[data-case-filter='patient_id']");
+  if (!patientSelect || !appointmentSelect || !doctorSelect) return;
+  const uniquePatients = new Map(dashboardState.appointments.map((item) => [item.patient_id, item.patient]));
+  const patientOptions = [...uniquePatients.entries()].map(([id, name]) => `<option value="${id}">${escapeHtml(name)}</option>`).join("");
+  patientSelect.innerHTML = patientOptions;
+  if (patientFilter) patientFilter.innerHTML = `<option value="">All patients</option>${patientOptions}`;
+  const currentDoctorId = dashboardState.currentDoctor?.id;
+  doctorSelect.innerHTML = dashboardState.caseDoctors
+    .filter((doctor) => doctor.id !== currentDoctorId)
+    .map((doctor) => `<option value="${doctor.id}">${escapeHtml(doctor.name)} - ${escapeHtml(doctor.specialty || "General Medicine")}</option>`)
+    .join("");
+  const refreshAppointments = () => {
+    const patientId = Number(patientSelect.value);
+    const rows = dashboardState.appointments.filter((item) => item.patient_id === patientId);
+    appointmentSelect.innerHTML = rows.map((item) => `<option value="${item.id}">#${item.id} - ${escapeHtml(item.date)} ${escapeHtml(item.time)} - ${escapeHtml(item.reason || "Consultation")}</option>`).join("");
+  };
+  patientSelect.addEventListener("change", refreshAppointments, { once: true });
+  patientSelect.onchange = refreshAppointments;
+  refreshAppointments();
+}
+
+function renderCaseDiscussionTable() {
+  const body = document.querySelector("#caseDiscussionsTable tbody");
+  if (!body) return;
+  const filters = Object.fromEntries([...document.querySelectorAll("[data-case-filter]")].map((input) => [input.dataset.caseFilter, input.value]));
+  const rows = dashboardState.caseDiscussions.filter((item) => {
+    if (filters.status && item.status !== filters.status) return false;
+    if (filters.priority && item.priority !== filters.priority) return false;
+    if (filters.patient_id && String(item.patient_id) !== String(filters.patient_id)) return false;
+    return true;
+  });
+  body.innerHTML = rows.length
+    ? rows.map(caseDiscussionRow).join("")
+    : `<tr><td colspan="8" class="text-muted">No case discussions yet</td></tr>`;
+}
+
+function caseDiscussionRow(item) {
+  const participant = item.participants?.find((entry) => entry.doctor_id === dashboardState.currentDoctor?.id);
+  const accepted = participant?.invitation_status === "accepted";
+  const pending = participant?.invitation_status === "pending";
+  const participantText = (item.participants || []).map((entry) => `${entry.doctor_name || "Doctor"} (${entry.invitation_status})`).join(", ");
+  const actions = accepted
+    ? `<button class="btn btn-primary btn-sm" data-open-case="${item.id}"><i class="bi bi-chat-dots me-2"></i>Open</button>`
+    : pending
+      ? `<button class="btn btn-success btn-sm" data-accept-case="${item.id}"><i class="bi bi-check-lg"></i></button><button class="btn btn-outline-danger btn-sm" data-decline-case="${item.id}"><i class="bi bi-x-lg"></i></button>`
+      : "";
+  return `
+    <tr>
+      <td>${escapeHtml(item.title)}</td>
+      <td>${escapeHtml(item.patient_name)}</td>
+      <td><span class="status-pill priority-${item.priority}">${escapeHtml(item.priority)}</span></td>
+      <td><span class="status-pill status-${item.status}">${escapeHtml(item.status)}</span></td>
+      <td class="small">${escapeHtml(participantText)}</td>
+      <td>${item.unread_count || 0}</td>
+      <td>${formatDateTime(item.last_activity_at)}</td>
+      <td><div class="table-actions">${actions}</div></td>
+    </tr>`;
+}
+
+function renderPatientCaseSummaries() {
+  const target = document.querySelector("[data-patient-case-summaries]");
+  if (!target) return;
+  target.innerHTML = dashboardState.patientCaseSummaries.length
+    ? dashboardState.patientCaseSummaries.map((item) => `
+      <article class="case-summary-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <h3 class="h6 fw-bold mb-1">${escapeHtml(item.title)}</h3>
+          <span class="status-pill status-${item.status}">${escapeHtml(item.status)}</span>
+        </div>
+        <p class="mb-1">${escapeHtml(item.consensus_summary)}</p>
+        <p class="text-muted small mb-0">Appointment #${item.appointment_id} &middot; ${formatDateTime(item.updated_at)}</p>
+      </article>`).join("")
+    : `<p class="text-muted mb-0">No shared case summaries yet.</p>`;
+}
+
+function bindCaseDiscussionFilters() {
+  document.querySelectorAll("[data-case-filter]").forEach((input) => input.addEventListener("change", renderCaseDiscussionTable));
+}
+
+function bindCaseDiscussionForms() {
+  const createForm = document.querySelector("#caseDiscussionForm");
+  createForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(createForm);
+    const invited = [...createForm.querySelector("[name=invited_doctor_ids]").selectedOptions].map((option) => Number(option.value));
+    const body = {
+      patient_id: Number(formData.get("patient_id")),
+      appointment_id: Number(formData.get("appointment_id")),
+      title: formData.get("title"),
+      consultation_reason: formData.get("consultation_reason"),
+      medical_question: formData.get("medical_question"),
+      priority: formData.get("priority"),
+      invited_doctor_ids: invited,
+    };
+    try {
+      const payload = await api.request("/api/case-discussions", { method: "POST", body: JSON.stringify(body) });
+      toast("Case discussion created.");
+      createForm.reset();
+      await refreshCaseDiscussions();
+      await openCaseDiscussion(payload.discussion.id);
+    } catch (error) {
+      toast(error.message, "danger");
+    }
+  });
+
+  document.querySelector("[data-case-message-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeCaseDiscussion) return;
+    const form = event.currentTarget;
+    const body = new FormData(form).get("body");
+    try {
+      await api.request(`/api/case-discussions/${activeCaseDiscussion.id}/messages`, { method: "POST", body: JSON.stringify({ body }) });
+      form.reset();
+    } catch (error) {
+      toast(error.message, "danger");
+    }
+  });
+
+  document.querySelector("[data-case-attachment-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeCaseDiscussion) return;
+    const form = event.currentTarget;
+    const body = new FormData(form);
+    try {
+      await api.request(`/api/case-discussions/${activeCaseDiscussion.id}/attachments`, { method: "POST", body });
+      form.reset();
+    } catch (error) {
+      toast(error.message, "danger");
+    }
+  });
+
+  document.querySelector("[data-case-recommendation-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeCaseDiscussion) return;
+    const form = event.currentTarget;
+    try {
+      await api.request(`/api/case-discussions/${activeCaseDiscussion.id}/recommendations`, {
+        method: "POST",
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      form.reset();
+    } catch (error) {
+      toast(error.message, "danger");
+    }
+  });
+
+  document.querySelector("[data-case-summary-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeCaseDiscussion) return;
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    try {
+      const payload = await api.request(`/api/case-discussions/${activeCaseDiscussion.id}/summary`, {
+        method: "PUT",
+        body: JSON.stringify({
+          consensus_summary: formData.get("consensus_summary"),
+          share_with_patient: form.querySelector("[name=share_with_patient]").checked,
+        }),
+      });
+      toast("Consensus summary saved.");
+      renderCaseRoom(payload.discussion);
+    } catch (error) {
+      toast(error.message, "danger");
+    }
+  });
+}
+
+async function refreshCaseDiscussions() {
+  const payload = await api.request("/api/case-discussions");
+  dashboardState.caseDiscussions = payload.discussions;
+  renderCaseDiscussionTable();
+}
+
+async function respondToCaseInvitation(id, action) {
+  try {
+    const payload = await api.request(`/api/case-discussions/${id}/${action}`, { method: "POST" });
+    toast(action === "accept" ? "Invitation accepted." : "Invitation declined.");
+    await refreshCaseDiscussions();
+    if (action === "accept" && payload.discussion) await openCaseDiscussion(payload.discussion.id);
+  } catch (error) {
+    toast(error.message, "danger");
+  }
+}
+
+async function openCaseDiscussion(id) {
+  try {
+    const [detail, messages, recommendations] = await Promise.all([
+      api.request(`/api/case-discussions/${id}`),
+      api.request(`/api/case-discussions/${id}/messages`),
+      api.request(`/api/case-discussions/${id}/recommendations`),
+    ]);
+    activeCaseDiscussion = detail.discussion;
+    renderCaseRoom(detail.discussion);
+    renderCaseMessages(messages.messages);
+    renderCaseRecommendations(recommendations.recommendations);
+    await api.request(`/api/case-discussions/${id}/read`, { method: "PUT" }).catch(() => {});
+    connectCaseSocket(id);
+  } catch (error) {
+    toast(error.message, "danger");
+  }
+}
+
+function renderCaseRoom(discussion) {
+  activeCaseDiscussion = discussion;
+  const room = document.querySelector("[data-case-room]");
+  if (!room) return;
+  room.classList.remove("is-empty");
+  room.querySelector(".case-room-empty")?.classList.add("d-none");
+  room.querySelector(".case-room-content")?.classList.remove("d-none");
+  room.querySelector("[data-case-room-patient]").textContent = `${discussion.patient?.name || discussion.patient_name || "Patient"} · Appointment #${discussion.appointment_id}`;
+  room.querySelector("[data-case-room-title]").textContent = discussion.title;
+  room.querySelector("[data-case-room-question]").textContent = discussion.medical_question;
+  room.querySelector("[data-case-room-summary]").innerHTML = `
+    <span class="status-pill priority-${discussion.priority}">${escapeHtml(discussion.priority)}</span>
+    <span class="status-pill status-${discussion.status}">${escapeHtml(discussion.status)}</span>
+    <span>${escapeHtml(discussion.consultation_reason || "No consultation reason recorded.")}</span>`;
+  const participants = room.querySelector("[data-case-participants]");
+  participants.innerHTML = (discussion.participants || []).map((participant) => `
+    <div class="case-participant">
+      <strong>${escapeHtml(participant.doctor_name)}</strong>
+      <span>${escapeHtml(participant.specialty || "General Medicine")} · ${escapeHtml(participant.invitation_status)} · ${escapeHtml(participant.participant_role)}</span>
+    </div>`).join("");
+  const summaryForm = room.querySelector("[data-case-summary-form]");
+  if (summaryForm) {
+    summaryForm.querySelector("[name=consensus_summary]").value = discussion.consensus_summary || "";
+    summaryForm.querySelector("[name=share_with_patient]").checked = Boolean(discussion.share_with_patient);
+  }
+}
+
+function renderCaseMessages(messages) {
+  const target = document.querySelector("[data-case-messages]");
+  if (!target) return;
+  target.innerHTML = messages.length
+    ? messages.map(caseMessageItem).join("")
+    : `<div class="text-muted small">No messages yet.</div>`;
+  target.scrollTop = target.scrollHeight;
+}
+
+function caseMessageItem(message) {
+  const attachments = (message.attachments || []).map((attachment) => `
+    <button class="btn btn-link btn-sm p-0" type="button" data-download-case-attachment="${attachment.id}">
+      <i class="bi bi-paperclip me-1"></i>${escapeHtml(attachment.original_filename)}
+    </button>`).join("");
+  return `
+    <div class="chat-message case-message case-message-${message.message_type}">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <strong>${escapeHtml(message.sender_name)}${message.sender_specialty ? ` · ${escapeHtml(message.sender_specialty)}` : ""}</strong>
+        <span class="text-muted small">${formatDateTime(message.created_at)}</span>
+      </div>
+      <span>${escapeHtml(message.body)}</span>
+      ${attachments ? `<div class="case-attachments">${attachments}</div>` : ""}
+    </div>`;
+}
+
+function renderCaseRecommendations(recommendations) {
+  const target = document.querySelector("[data-case-recommendations]");
+  if (!target) return;
+  target.innerHTML = recommendations.length
+    ? recommendations.map((item) => `
+      <article class="case-recommendation">
+        <span class="status-pill">${escapeHtml(item.recommendation_type)}</span>
+        <p class="mb-1">${escapeHtml(item.recommendation)}</p>
+        ${item.rationale ? `<p class="text-muted small mb-1">${escapeHtml(item.rationale)}</p>` : ""}
+        <strong class="small">${escapeHtml(item.doctor_name || "Doctor")}</strong>
+      </article>`).join("")
+    : `<p class="text-muted small mb-0">No structured recommendations yet.</p>`;
+}
+
+function connectCaseSocket(id) {
+  if (!window.io) return;
+  if (activeCaseSocket) {
+    activeCaseSocket.emit("leave_case_discussion", { discussion_id: activeCaseSocketDiscussionId });
+    activeCaseSocket.disconnect();
+  }
+  activeCaseSocketDiscussionId = id;
+  activeCaseSocket = io({ auth: { token: api.token } });
+  activeCaseSocket.on("connect", () => activeCaseSocket.emit("join_case_discussion", { discussion_id: id }));
+  activeCaseSocket.on("case_message_created", async (payload) => {
+    if (Number(payload.discussion_id) !== Number(activeCaseDiscussion?.id)) return;
+    const messages = await api.request(`/api/case-discussions/${id}/messages`);
+    renderCaseMessages(messages.messages);
+  });
+  activeCaseSocket.on("case_recommendation_created", async (payload) => {
+    if (Number(payload.discussion_id) !== Number(activeCaseDiscussion?.id)) return;
+    const recommendations = await api.request(`/api/case-discussions/${id}/recommendations`);
+    renderCaseRecommendations(recommendations.recommendations);
+  });
+  activeCaseSocket.on("case_discussion_updated", async (payload) => {
+    if (Number(payload.discussion_id) !== Number(activeCaseDiscussion?.id)) return;
+    const detail = await api.request(`/api/case-discussions/${id}`);
+    renderCaseRoom(detail.discussion);
+    await refreshCaseDiscussions();
+  });
+}
+
+async function updateCaseDiscussionStatus(id, status) {
+  try {
+    const payload = await api.request(`/api/case-discussions/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
+    toast("Discussion status updated.");
+    renderCaseRoom(payload.discussion);
+    await refreshCaseDiscussions();
+  } catch (error) {
+    toast(error.message, "danger");
+  }
+}
+
+async function downloadCaseAttachment(attachmentId) {
+  const response = await fetch(`/api/case-discussions/attachments/${attachmentId}/download`, { headers: api.headers(false) });
+  if (!response.ok) {
+    toast("Unable to download attachment.", "danger");
+    return;
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const filename = disposition.match(/filename="?([^"]+)"?/)?.[1] || `case-attachment-${attachmentId}`;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadVideoFile(messageId) {
+  const response = await fetch(`/api/video/messages/${messageId}/download`, { headers: api.headers(false) });
+  if (!response.ok) {
+    toast("Unable to download file.", "danger");
+    return;
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const filename = disposition.match(/filename="?([^"]+)"?/)?.[1] || `message-file-${messageId}`;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 function renderPayments() {
   const body = document.querySelector("#paymentsTable tbody");
   if (!body) return;
@@ -417,7 +814,12 @@ function renderNotifications() {
   const list = document.querySelector("#notificationList");
   if (!list) return;
   list.innerHTML = dashboardState.notifications.length
-    ? dashboardState.notifications.map((item) => `<li class="list-group-item notification-item"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body || item.message || "")}</span></li>`).join("")
+    ? dashboardState.notifications.map((item) => {
+        const caseAction = item.resource_type === "case_discussions" && item.resource_id && api.user?.role === "doctor"
+          ? `<button class="btn btn-outline-primary btn-sm mt-2 justify-self-start" data-notification-case="${item.resource_id}"><i class="bi bi-box-arrow-in-right me-2"></i>Open discussion</button>`
+          : "";
+        return `<li class="list-group-item notification-item"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body || item.message || "")}</span>${caseAction}</li>`;
+      }).join("")
     : `<li class="list-group-item text-muted">No notifications</li>`;
 }
 
@@ -492,6 +894,8 @@ function bindDashboardForms() {
   bindJsonForm("#scheduleForm", "/api/doctors/me/schedules", "Schedule saved.");
   bindJsonForm("#reportForm", "/api/reports", "Report created.");
   bindJsonForm("#announcementForm", "/api/notifications/announcements", "Announcement sent.");
+  bindCaseDiscussionForms();
+  bindCaseDiscussionFilters();
 }
 
 function bindJsonForm(selector, path, success) {
@@ -688,7 +1092,7 @@ class VideoRoom {
 
   connectSocket() {
     if (!window.io) return;
-    this.socket = io();
+    this.socket = io({ auth: { token: api.token } });
     this.peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
     this.stream.getTracks().forEach((track) => this.peer.addTrack(track, this.stream));
     this.peer.ontrack = (event) => {
@@ -806,7 +1210,7 @@ class VideoRoom {
     if (!this.chat) return;
     const item = document.createElement("div");
     item.className = "chat-message";
-    item.innerHTML = `<strong>${escapeHtml(message.sender || "Participant")}</strong><span>${escapeHtml(message.body || "")}</span>${message.file_name ? `<a href="/${message.file_path}" target="_blank">${escapeHtml(message.file_name)}</a>` : ""}`;
+    item.innerHTML = `<strong>${escapeHtml(message.sender || "Participant")}</strong><span>${escapeHtml(message.body || "")}</span>${message.file_name ? `<button class="btn btn-link btn-sm p-0" type="button" data-download-video-file="${message.id}">${escapeHtml(message.file_name)}</button>` : ""}`;
     this.chat.appendChild(item);
     this.chat.scrollTop = this.chat.scrollHeight;
   }
@@ -868,6 +1272,10 @@ function formatSeconds(total) {
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString() : "";
+}
+
+function formatDateTime(value) {
+  return value ? new Date(value).toLocaleString() : "";
 }
 
 function detailItem(label, value) {

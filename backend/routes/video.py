@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from flask import Blueprint, request
+from flask import Blueprint, request, send_file
 from flask_jwt_extended import get_jwt, jwt_required
 
 from ..extensions import db, socketio
@@ -140,6 +140,19 @@ def list_messages(consultation_id):
     if current_user_id() not in {appointment.patient.user_id, appointment.doctor.user_id}:
         return {"message": "Forbidden"}, 403
     return {"messages": [item.to_dict() for item in Message.query.filter_by(consultation_id=consultation_id).order_by(Message.created_at).all()]}
+
+
+@video_bp.get("/messages/<int:message_id>/download")
+@jwt_required()
+def download_message_file(message_id):
+    message = Message.query.get_or_404(message_id)
+    consultation = message.consultation
+    appointment = consultation.appointment
+    if current_user_id() not in {appointment.patient.user_id, appointment.doctor.user_id}:
+        return {"message": "Forbidden"}, 403
+    if not message.file_path:
+        return {"message": "No file attached"}, 404
+    return send_file(message.file_path, as_attachment=True, download_name=message.file_name or f"message-{message.id}", mimetype=message.file_type)
 
 
 @video_bp.post("/consultations/<int:consultation_id>/files")
